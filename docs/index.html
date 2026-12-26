@@ -42,6 +42,32 @@
                 box-shadow: 0 0 20px 0 rgba(0, 0, 0, 0.2), 0 5px 5px 0 rgba(0, 0, 0, 0.24);
             }
 
+            .staticrypt-content:not(.hidden) .staticrypt-form {
+                animation: staticrypt-panel-fade-in 600ms ease both;
+            }
+
+            .staticrypt-content.is-fading-out .staticrypt-form {
+                animation: staticrypt-panel-fade-out 300ms ease forwards;
+            }
+
+            @keyframes staticrypt-panel-fade-in {
+                from {
+                    opacity: 0;
+                }
+                to {
+                    opacity: 1;
+                }
+            }
+
+            @keyframes staticrypt-panel-fade-out {
+                from {
+                    opacity: 1;
+                }
+                to {
+                    opacity: 0;
+                }
+            }
+
             .staticrypt-form input[type="password"],
             input[type="text"] {
                 background: inherit;
@@ -157,34 +183,27 @@
 
             .staticrypt-spinner-container {
                 height: 100%;
+                min-height: 100vh;
                 display: flex;
                 align-items: center;
                 justify-content: center;
+                background-image: url("MTT03980004.jpg");
+                background-size: cover;
+                background-position: center;
+                background-repeat: no-repeat;
+                background-attachment: fixed;
             }
 
-            .staticrypt-spinner {
-                display: inline-block;
-                width: 2rem;
-                height: 2rem;
-                vertical-align: text-bottom;
-                border: 0.25em solid gray;
-                border-right-color: transparent;
-                border-radius: 50%;
-                -webkit-animation: spinner-border 0.75s linear infinite;
-                animation: spinner-border 0.75s linear infinite;
-                animation-duration: 0.75s;
-                animation-timing-function: linear;
-                animation-delay: 0s;
-                animation-iteration-count: infinite;
-                animation-direction: normal;
-                animation-fill-mode: none;
-                animation-play-state: running;
-                animation-name: spinner-border;
+            .staticrypt-spinner-container.initial-background-fade {
+                animation: staticrypt-background-fade-in 0.5s ease both;
             }
 
-            @keyframes spinner-border {
-                100% {
-                    transform: rotate(360deg);
+            @keyframes staticrypt-background-fade-in {
+                from {
+                    opacity: 0;
+                }
+                to {
+                    opacity: 1;
                 }
             }
 
@@ -198,8 +217,7 @@
     </head>
 
     <body class="staticrypt-body">
-        <div id="staticrypt_loading" class="staticrypt-spinner-container">
-            <div class="staticrypt-spinner"></div>
+        <div id="staticrypt_loading" class="staticrypt-spinner-container initial-background-fade">
         </div>
 
         <div id="staticrypt_content" class="staticrypt-content hidden">
@@ -861,16 +879,11 @@ exports.init = init;
                     <style id="staticrypt-transition-loader-style">
                         #staticrypt-transition-loader {
                             position: fixed; inset: 0; z-index: 2147483647;
-                            display: grid; place-items: center; background: #fff;
-                            opacity: 1; transition: opacity 180ms ease;
+                            display: grid; place-items: center;
+                            background: url("MTT03980004.jpg") center / cover no-repeat fixed;
+                            opacity: 1; transition: opacity 1000ms ease;
                         }
                         #staticrypt-transition-loader.is-hidden { opacity: 0; pointer-events: none; }
-                        #staticrypt-transition-loader::after {
-                            content: ""; width: 2rem; height: 2rem; border: .25rem solid #888;
-                            border-right-color: transparent; border-radius: 50%;
-                            animation: staticrypt-transition-spin .75s linear infinite;
-                        }
-                        @keyframes staticrypt-transition-spin { to { transform: rotate(360deg); } }
                     </style>`;
                 const loadingMarkup = '<div id="staticrypt-transition-loader" role="status" aria-label="Loading"></div>';
                 const removeLoadingScript = `<script>
@@ -878,7 +891,7 @@ exports.init = init;
                         const loader = document.getElementById("staticrypt-transition-loader");
                         if (!loader) return;
                         loader.classList.add("is-hidden");
-                        window.setTimeout(() => loader.remove(), 200);
+                        window.setTimeout(() => loader.remove(), 1020);
                     });
                 <\/script>`;
 
@@ -912,7 +925,9 @@ exports.init = init;
                 // replaced, no need to do anything
                 if (!isSuccessful) {
                     // hide loading screen
-                    document.getElementById("staticrypt_loading").classList.add("hidden");
+                    const loadingScreen = document.getElementById("staticrypt_loading");
+                    loadingScreen.classList.remove("initial-background-fade");
+                    loadingScreen.classList.add("hidden");
                     document.getElementById("staticrypt_content").classList.remove("hidden");
                     document.getElementById("staticrypt-password").focus();
 
@@ -923,7 +938,9 @@ exports.init = init;
                 }
                 } catch (error) {
                     console.error(error);
-                    document.getElementById("staticrypt_loading").classList.add("hidden");
+                    const loadingScreen = document.getElementById("staticrypt_loading");
+                    loadingScreen.classList.remove("initial-background-fade");
+                    loadingScreen.classList.add("hidden");
                     document.getElementById("staticrypt_content").classList.remove("hidden");
                     alert("Failed to load encryption configuration.");
                 }
@@ -955,8 +972,25 @@ exports.init = init;
             document.getElementById("staticrypt-form").addEventListener("submit", async function (e) {
                 e.preventDefault();
 
-                document.getElementById("staticrypt_loading").classList.remove("hidden");
-                document.getElementById("staticrypt_content").classList.add("hidden");
+                const content = document.getElementById("staticrypt_content");
+                const formPanel = content.querySelector(".staticrypt-form");
+                const loadingScreen = document.getElementById("staticrypt_loading");
+                const submitButton = e.currentTarget.querySelector(".staticrypt-decrypt-button");
+                submitButton.disabled = true;
+                const panelFadeOut = new Promise((resolve) => {
+                    const handleAnimationEnd = (event) => {
+                        if (event.animationName !== "staticrypt-panel-fade-out") return;
+                        formPanel.removeEventListener("animationend", handleAnimationEnd);
+                        resolve();
+                    };
+                    formPanel.addEventListener("animationend", handleAnimationEnd);
+                });
+
+                content.classList.add("is-fading-out");
+                await panelFadeOut;
+                content.classList.remove("is-fading-out");
+                content.classList.add("hidden");
+                loadingScreen.classList.remove("hidden");
 
                 const password = document.getElementById("staticrypt-password").value,
                     isRememberChecked = document.getElementById("staticrypt-remember").checked;
@@ -964,8 +998,9 @@ exports.init = init;
                 const { isSuccessful } = await staticrypt.handleDecryptionOfPage(password, isRememberChecked);
 
                 if (!isSuccessful) {
-                    document.getElementById("staticrypt_loading").classList.add("hidden");
-                    document.getElementById("staticrypt_content").classList.remove("hidden");
+                    loadingScreen.classList.add("hidden");
+                    content.classList.remove("hidden");
+                    submitButton.disabled = false;
                     alert(templateError);
                 }
             });
