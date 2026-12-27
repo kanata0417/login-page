@@ -194,11 +194,36 @@
                 background-attachment: fixed;
             }
 
+            .staticrypt-spinner-container.is-gif-loading {
+                position: relative;
+                isolation: isolate;
+            }
+
+            .staticrypt-spinner-container.is-gif-loading::before {
+                content: "";
+                position: fixed;
+                inset: 0;
+                z-index: 0;
+                background: rgba(255, 255, 255, 0.3);
+                pointer-events: none;
+            }
+
             .staticrypt-loading-label {
                 color: #fff;
                 font-family: "Parisienne";
                 font-size: clamp(2rem, 8vw, 4rem);
                 animation: staticrypt-welcome-flash 1s ease-in-out infinite alternate;
+            }
+
+            .staticrypt-spinner-container.is-gif-loading .staticrypt-loading-animation {
+                position: relative;
+                z-index: 1;
+            }
+
+            .staticrypt-loading-animation {
+                width: clamp(9rem, 30vw, 15rem);
+                height: auto;
+                /* filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7)); */
             }
 
             @keyframes staticrypt-welcome-flash {
@@ -239,8 +264,9 @@
     </head>
 
     <body class="staticrypt-body">
-        <div id="staticrypt_loading" class="staticrypt-spinner-container initial-background-fade" role="status">
-            <span class="staticrypt-loading-label">Welcome</span>
+        <div id="staticrypt_loading" class="staticrypt-spinner-container is-gif-loading initial-background-fade" role="status">
+            <img class="staticrypt-loading-animation" src="cat_tail_loading.gif" alt="Loading" />
+            <span class="staticrypt-loading-label hidden">Welcome</span>
         </div>
 
         <div id="staticrypt_content" class="staticrypt-content hidden">
@@ -1016,6 +1042,11 @@ exports.init = init;
                 await panelFadeOut;
                 content.classList.remove("is-fading-out");
                 content.classList.add("hidden");
+                loadingScreen.classList.remove("is-gif-loading");
+                loadingScreen.querySelector(".staticrypt-loading-animation").classList.add("hidden");
+                const loadingLabel = loadingScreen.querySelector(".staticrypt-loading-label");
+                loadingLabel.textContent = "Welcome";
+                loadingLabel.classList.remove("hidden");
                 loadingScreen.classList.remove("hidden");
 
                 const password = document.getElementById("staticrypt-password").value,
