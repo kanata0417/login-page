@@ -194,6 +194,28 @@
                 background-attachment: fixed;
             }
 
+            .staticrypt-loading-label {
+                color: #fff;
+                font-family: "Parisienne";
+                font-size: clamp(2rem, 8vw, 4rem);
+                animation: staticrypt-welcome-flash 1s ease-in-out infinite alternate;
+            }
+
+            @keyframes staticrypt-welcome-flash {
+                from {
+                    opacity: 0.4;
+                }
+                to {
+                    opacity: 1;
+                }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                .staticrypt-loading-label {
+                    animation: none;
+                }
+            }
+
             .staticrypt-spinner-container.initial-background-fade {
                 animation: staticrypt-background-fade-in 0.5s ease both;
             }
@@ -217,7 +239,8 @@
     </head>
 
     <body class="staticrypt-body">
-        <div id="staticrypt_loading" class="staticrypt-spinner-container initial-background-fade">
+        <div id="staticrypt_loading" class="staticrypt-spinner-container initial-background-fade" role="status">
+            <span class="staticrypt-loading-label">Welcome</span>
         </div>
 
         <div id="staticrypt_content" class="staticrypt-content hidden">
@@ -898,6 +921,9 @@ exports.init = init;
                 let htmlWithLoader = plainHTML.replace(/<head\b[^>]*>/i, `$&${loadingStyle}`);
                 htmlWithLoader = htmlWithLoader.replace(/<body\b[^>]*>/i, `$&${loadingMarkup}`);
                 htmlWithLoader = htmlWithLoader.replace(/<\/body>/i, `${removeLoadingScript}</body>`);
+
+                const loadingLabel = document.querySelector("#staticrypt_loading .staticrypt-loading-label");
+                if (loadingLabel) loadingLabel.remove();
 
                 document.open();
                 document.write(htmlWithLoader);
